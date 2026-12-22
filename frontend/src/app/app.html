@@ -1,37 +1,177 @@
-<main class="shell">
-  <section class="brand-panel">
-    <span class="mark">BM</span>
-    <div>
-      <p class="eyebrow">BankMind AI</p>
-      <h1>Banking knowledge, secured and cited.</h1>
-    </div>
-  </section>
+@if (auth.user(); as user) {
+  <div class="portal">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="BankMind AI home">
+        <span class="mark">BM</span>
+        <span><strong>BankMind</strong><small>Knowledge assistant</small></span>
+      </a>
 
-  <section class="auth-panel">
-    @if (auth.user(); as user) {
-      <div class="session-card">
-        <p class="eyebrow">Signed in</p>
-        <h2>{{ user.displayName }}</h2>
-        <p>{{ user.role }} · {{ user.department }}</p>
-        <button type="button" class="secondary" (click)="logout()">Sign out</button>
+      <button class="new-chat" type="button" (click)="newConversation()">＋ New conversation</button>
+
+      <p class="side-label">RECENT CONVERSATIONS</p>
+      <nav class="conversation-list" aria-label="Conversation history">
+        @for (conversation of conversations(); track conversation.conversationId) {
+          <button
+            type="button"
+            class="conversation-link"
+            [class.selected]="conversation.conversationId === conversationId()"
+            (click)="selectConversation(conversation)"
+          >
+            <span class="conversation-icon">◷</span>
+            <span>{{ conversation.title }}</span>
+          </button>
+        } @empty {
+          <p class="empty-history">Your conversations will appear here.</p>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="avatar">{{ user.displayName.charAt(0) }}</div>
+        <div class="user-summary">
+          <strong>{{ user.displayName }}</strong>
+          <span>{{ roleLabel(user) }}</span>
+        </div>
+        <button class="sign-out" type="button" aria-label="Sign out" (click)="logout()">↗</button>
       </div>
-    } @else {
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">EMPLOYEE PORTAL</p>
+          <h1>Banking knowledge assistant</h1>
+        </div>
+        <span class="provider-badge"><span></span> MOCK AI · DEMO</span>
+      </header>
+
+      @if (error()) {
+        <div class="error-banner" role="alert">{{ error() }}</div>
+      }
+
+      <section class="conversation">
+        @if (messages().length === 0) {
+          <div class="welcome">
+            <span class="welcome-mark">✦</span>
+            <p class="eyebrow">YOUR POLICY COPILOT</p>
+            <h2>What would you like to know?</h2>
+            <p class="welcome-copy">
+              Ask about approved banking procedures. Answers use your document permissions and
+              include inspectable source citations.
+            </p>
+            <div class="suggestions">
+              @for (suggestion of suggestions(); track suggestion) {
+                <button type="button" (click)="sendQuestion(suggestion)">
+                  <span>{{ suggestion }}</span><span aria-hidden="true">↗</span>
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="message-list" aria-live="polite">
+            @for (message of messages(); track message.messageId) {
+              <article class="message" [class.from-user]="message.role === 'USER'">
+                <div class="message-avatar" [class.assistant-avatar]="message.role === 'ASSISTANT'">
+                  {{ message.role === 'USER' ? user.displayName.charAt(0) : '✦' }}
+                </div>
+                <div class="message-body">
+                  <div class="message-heading">
+                    <strong>{{ message.role === 'USER' ? user.displayName : 'BankMind AI' }}</strong>
+                    <time>{{ message.createdAt | date:'shortTime' }}</time>
+                    @if (message.status === 'INSUFFICIENT_EVIDENCE') {
+                      <span class="status-tag">INSUFFICIENT EVIDENCE</span>
+                    }
+                  </div>
+                  <p class="message-content">{{ message.content }}</p>
+                  @if (message.citations.length > 0) {
+                    <section class="sources" aria-label="Verified sources">
+                      <div class="sources-title"><span>▤</span> SOURCES · {{ message.citations.length }}</div>
+                      @for (citation of message.citations; track citation.chunkId) {
+                        <article class="source-card">
+                          <div class="source-heading">
+                            <strong>{{ citation.documentName }}</strong>
+                            <span>v{{ citation.documentVersion }}</span>
+                          </div>
+                          <p>{{ citation.sectionTitle }}@if (citation.pageNumber) { · Page {{ citation.pageNumber }} }</p>
+                          <blockquote>{{ citation.excerpt }}</blockquote>
+                        </article>
+                      }
+                    </section>
+                  }
+                  @if (message.provider; as provider) {
+                    <p class="response-meta">
+                      {{ provider.provider }} · {{ provider.model }} · {{ message.inputTokens + message.outputTokens }} estimated tokens
+                    </p>
+                  }
+                </div>
+              </article>
+            }
+            @if (busy()) {
+              <div class="thinking"><span></span><span></span><span></span> Searching authorized sources…</div>
+            }
+          </div>
+        }
+      </section>
+
+      <footer class="composer-area">
+        <form class="composer" (ngSubmit)="sendQuestion()">
+          <textarea
+            name="question"
+            [(ngModel)]="question"
+            placeholder="Ask a question about banking policies..."
+            aria-label="Ask the banking knowledge assistant"
+            maxlength="1200"
+            rows="1"
+            [disabled]="busy()"
+          ></textarea>
+          <button type="submit" [disabled]="busy() || !question.trim()" aria-label="Send question">↑</button>
+        </form>
+        <div class="composer-note">
+          <span>Responses are grounded in your authorized documents.</span>
+          @if (conversationId()) {
+            <button type="button" (click)="clearConversation()">Clear conversation</button>
+          }
+        </div>
+      </footer>
+    </main>
+  </div>
+} @else {
+  <main class="login-shell">
+    <section class="login-brand">
+      <a class="brand login-brand-mark" href="/" aria-label="BankMind AI home">
+        <span class="mark">BM</span>
+        <span><strong>BankMind</strong><small>Knowledge intelligence</small></span>
+      </a>
+      <div class="login-pitch">
+        <p class="eyebrow">ENTERPRISE BANKING · AI SHOWCASE</p>
+        <h1>Banking knowledge, secured and cited.</h1>
+        <p>Find trusted policy guidance with answers grounded in authorized sources.</p>
+      </div>
+      <span class="login-footnote">FICTIONAL DEMO DATA · MOCK AI PROVIDER</span>
+    </section>
+
+    <section class="login-panel">
       <form (ngSubmit)="login()" class="login-card">
-        <p class="eyebrow">Demo access</p>
+        <p class="eyebrow">DEMO ACCESS</p>
         <h2>Welcome back</h2>
+        <p class="login-hint">Sign in with one of the sample employee accounts.</p>
         <label>
           Username
-          <input name="username" [(ngModel)]="username" autocomplete="username" />
+          <input name="username" [(ngModel)]="username" autocomplete="username" required />
         </label>
         <label>
           Password
-          <input name="password" [(ngModel)]="password" type="password" autocomplete="current-password" />
+          <input name="password" [(ngModel)]="password" type="password" autocomplete="current-password" required />
         </label>
-        @if (error) {
-          <p class="error">{{ error }}</p>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
         }
-        <button type="submit">Sign in</button>
+        <button class="login-submit" type="submit">Sign in <span>→</span></button>
+        <div class="demo-hint">
+          <strong>Quick demo</strong>
+          <span>john.cs / demo123</span>
+          <span>admin / demo123</span>
+        </div>
       </form>
-    }
-  </section>
-</main>
+    </section>
+  </main>
+}

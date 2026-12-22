@@ -54,6 +54,21 @@ Activation supersedes the prior active version. Superseded versions and extracte
 content remain available in the in-memory repository for historical traceability; response
 DTOs expose version status and processing counts, not the extracted text.
 
+## RAG chat
+
+The employee portal supports chat, follow-up questions, conversation history, and source
+inspection. `POST /api/v1/chat` requires `X-Session-Id` and accepts a `question` plus an optional
+`conversationId`. Conversation list, detail, creation, and deletion are under
+`/api/v1/conversations`; each conversation is private to its creating user.
+
+The demo RAG flow uses role- and version-filtered hybrid retrieval, deterministic hashing-based
+mock embeddings, citation validation against retrieved chunks, and a deterministic mock LLM
+that returns evidence excerpts rather than making external model calls. If authorized evidence
+is missing or no returned citation matches retrieved evidence, the API abstains. Provider,
+model, retrieval strategy, top-K, and minimum score are configurable through `AI_PROVIDER`,
+`AI_MODEL`, `AI_EMBEDDING_PROVIDER`, `RETRIEVAL_STRATEGY`, and backend properties. Only `MOCK`
+providers are implemented in this demo.
+
 ## Demo users
 
 | Username | Password | Role |

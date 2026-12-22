@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { tap } from 'rxjs';
+import { Observable, finalize, of, tap } from 'rxjs';
 
 export interface User {
   id: string;
@@ -30,17 +30,37 @@ export class AuthService {
     );
   }
 
-  logout() {
+  restoreSession(): Observable<User | null> {
     const sessionId = localStorage.getItem('bankmind-session');
     if (!sessionId) {
-      this.user.set(null);
-      return;
+      return of(null);
+    }
+    const headers = new HttpHeaders({ 'X-Session-Id': sessionId });
+    return this.http.get<User>(`${this.apiUrl}/me`, { headers }).pipe(
+      tap(user => this.user.set(user)),
+      finalize(() => {
+        if (!this.user()) {
+          localStorage.removeItem('bankmind-session');
+        }
+      })
+    );
+  }
+
+  logout(): Observable<void> {
+    const sessionId = localStorage.getItem('bankmind-session');
+    if (!sessionId) {
+      this.clearSession();
+      return of(void 0);
     }
 
     const headers = new HttpHeaders({ 'X-Session-Id': sessionId });
-    this.http.post(`${this.apiUrl}/logout`, {}, { headers }).subscribe(() => {
-      localStorage.removeItem('bankmind-session');
-      this.user.set(null);
-    });
+    return this.http.post<void>(`${this.apiUrl}/logout`, {}, { headers }).pipe(
+      tap(() => this.clearSession())
+    );
+  }
+
+  private clearSession(): void {
+    localStorage.removeItem('bankmind-session');
+    this.user.set(null);
   }
 }

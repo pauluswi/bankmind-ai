@@ -1,27 +1,197 @@
-import { Component, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from './auth.service';
+import { ChatMessage, ChatService, ConversationSummary } from './chat.service';
+import { AuthService, User } from './auth.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [DatePipe, FormsModule],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  private readonly chat = inject(ChatService);
   protected username = 'john.cs';
   protected password = 'demo123';
-  protected error = '';
+  protected readonly messages = signal<ChatMessage[]>([]);
+  protected readonly conversations = signal<ConversationSummary[]>([]);
+  protected readonly conversationId = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected question = '';
+  protected readonly suggestions = computed(() => {
+    switch (this.auth.user()?.role) {
+      case 'ADMIN':
+        return [
+          'What documents are required for corporate customer onboarding?',
+          'What additional verification is required for high-risk corporate customers?',
+          'What are the steps for a suspected security incident?'
+        ];
+      case 'COMPLIANCE_OFFICER':
+        return [
+          'What documents are required for corporate customer onboarding?',
+          'What additional verification is required for high-risk corporate customers?',
+          'How should unusual activity be escalated?'
+        ];
+      case 'CREDIT_OFFICER':
+        return [
+          'What documents are required for corporate customer onboarding?',
+          'What must a lending application include?',
+          'What factors are part of a credit risk assessment?'
+        ];
+      case 'IT_ADMIN':
+        return [
+          'What are the steps for a suspected security incident?',
+          'How should access to confidential information be granted?',
+          'What should staff do if a security incident is suspected?'
+        ];
+      default:
+        return [
+          'What documents are required for corporate customer onboarding?',
+          'How are payment instructions validated?',
+          'What controls are used when processing a payment?'
+        ];
+    }
+  });
+
+  constructor() {
+    this.auth.restoreSession().subscribe({
+      next: user => {
+        if (user) {
+          this.loadConversations();
+        }
+      },
+      error: () => this.error.set('Your demo session expired. Please sign in again.')
+    });
+  }
 
   protected login(): void {
-    this.error = '';
+    this.error.set('');
     this.auth.login(this.username, this.password).subscribe({
-      error: () => this.error = 'Invalid demo credentials.'
+      next: () => this.loadConversations(),
+      error: error => this.error.set(this.loginError(error))
     });
   }
 
   protected logout(): void {
-    this.auth.logout();
+    this.auth.logout().subscribe({
+      next: () => this.resetChat(),
+      error: () => this.error.set('Sign out failed. Please try again.')
+    });
+  }
+
+  protected newConversation(): void {
+    this.error.set('');
+    this.chat.createConversation().subscribe({
+      next: conversation => {
+        this.conversationId.set(conversation.conversationId);
+        this.messages.set([]);
+        this.loadConversations();
+      },
+      error: () => this.error.set('Could not start a new conversation.')
+    });
+  }
+
+  protected selectConversation(conversation: ConversationSummary): void {
+    this.error.set('');
+    this.chat.getConversation(conversation.conversationId).subscribe({
+      next: selected => {
+        this.conversationId.set(selected.conversationId);
+        this.messages.set(selected.messages);
+      },
+      error: () => this.error.set('Could not load this conversation.')
+    });
+  }
+
+  protected sendQuestion(question = this.question): void {
+    const content = question.trim();
+    if (!content || this.busy()) {
+      return;
+    }
+    this.error.set('');
+    this.busy.set(true);
+    this.question = '';
+    this.messages.update(messages => [...messages, this.localUserMessage(content)]);
+    this.chat.sendMessage(content, this.conversationId()).pipe(
+      finalize(() => this.busy.set(false))
+    ).subscribe({
+      next: response => {
+        this.conversationId.set(response.conversationId);
+        this.messages.update(messages => [...messages, {
+          messageId: crypto.randomUUID(),
+          role: 'ASSISTANT',
+          content: response.answer,
+          createdAt: new Date().toISOString(),
+          status: response.status,
+          citations: response.citations,
+          provider: response.provider,
+          inputTokens: response.inputTokens,
+          outputTokens: response.outputTokens
+        }]);
+        this.loadConversations();
+      },
+      error: () => this.error.set('The assistant could not respond. Please retry.')
+    });
+  }
+
+  protected clearConversation(): void {
+    const conversationId = this.conversationId();
+    if (!conversationId) {
+      this.messages.set([]);
+      return;
+    }
+    this.chat.deleteConversation(conversationId).subscribe({
+      next: () => {
+        this.resetChat();
+        this.loadConversations();
+      },
+      error: () => this.error.set('Could not delete this conversation.')
+    });
+  }
+
+  protected trackConversation(_index: number, conversation: ConversationSummary): string {
+    return conversation.conversationId;
+  }
+
+  protected roleLabel(user: User): string {
+    return user.role.replaceAll('_', ' ');
+  }
+
+  private loadConversations(): void {
+    this.chat.listConversations().subscribe({
+      next: items => this.conversations.set(items),
+      error: () => this.error.set('Could not load your conversation history.')
+    });
+  }
+
+  private localUserMessage(content: string): ChatMessage {
+    return {
+      messageId: crypto.randomUUID(),
+      role: 'USER',
+      content,
+      createdAt: new Date().toISOString(),
+      status: null,
+      citations: [],
+      provider: null,
+      inputTokens: 0,
+      outputTokens: 0
+    };
+  }
+
+  private resetChat(): void {
+    this.conversationId.set(null);
+    this.messages.set([]);
+    this.conversations.set([]);
+    this.error.set('');
+  }
+
+  private loginError(error: unknown): string {
+    return error instanceof HttpErrorResponse && error.status === 401
+      ? 'Invalid demo credentials.'
+      : 'Sign in failed. Confirm the local demo backend is running.';
   }
 }
