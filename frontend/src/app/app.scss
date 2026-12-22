@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f3f6fb;
+}
+
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+}
+
+.brand-panel {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 64px;
+  color: white;
+  background: linear-gradient(145deg, #0b3b66 0%, #146b8c 100%);
+}
+
+.brand-panel h1 {
+  max-width: 620px;
+  margin: 8px 0;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.02;
+}
+
+.mark {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+}
+
+.login-card,
+.session-card {
+  width: min(360px, 100%);
+  padding: 32px;
+  border: 1px solid #dde5ef;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 16px 50px rgb(38 70 100 / 10%);
+}
+
+.login-card label {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-card input {
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #ccd6e3;
+  border-radius: 8px;
+  padding: 0 12px;
+  font: inherit;
+}
+
+button {
+  width: 100%;
+  height: 44px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #0b3b66;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #edf3f8;
+  color: #0b3b66;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #2686a0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.error {
+  color: #b42318;
+  font-size: 13px;
+}
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .brand-panel {
+    min-height: 220px;
+    padding: 32px;
+  }
+
+  .brand-panel h1 {
+    font-size: 38px;
+  }
+}

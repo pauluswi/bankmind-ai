@@ -1,0 +1,37 @@
+<main class="shell">
+  <section class="brand-panel">
+    <span class="mark">BM</span>
+    <div>
+      <p class="eyebrow">BankMind AI</p>
+      <h1>Banking knowledge, secured and cited.</h1>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    @if (auth.user(); as user) {
+      <div class="session-card">
+        <p class="eyebrow">Signed in</p>
+        <h2>{{ user.displayName }}</h2>
+        <p>{{ user.role }} · {{ user.department }}</p>
+        <button type="button" class="secondary" (click)="logout()">Sign out</button>
+      </div>
+    } @else {
+      <form (ngSubmit)="login()" class="login-card">
+        <p class="eyebrow">Demo access</p>
+        <h2>Welcome back</h2>
+        <label>
+          Username
+          <input name="username" [(ngModel)]="username" autocomplete="username" />
+        </label>
+        <label>
+          Password
+          <input name="password" [(ngModel)]="password" type="password" autocomplete="current-password" />
+        </label>
+        @if (error) {
+          <p class="error">{{ error }}</p>
+        }
+        <button type="submit">Sign in</button>
+      </form>
+    }
+  </section>
+</main>
