@@ -24,6 +24,28 @@ npm start
 
 The frontend runs at `http://localhost:4200`.
 
+The default `demo` profile seeds fictional policy documents and stores users, sessions,
+documents, versions, extracted text, and ingestion chunks in memory. Restarting the backend
+resets these demo records. Uploads accept PDF, DOCX, TXT, and Markdown files up to 10 MB.
+
+## Document API
+
+Document reads require the `X-Session-Id` returned by login. Document management operations
+require the `ADMIN` demo user. Ingestion extracts and normalizes text synchronously, detects
+Markdown sections, and creates chunks with version, classification, and access-role metadata.
+
+- `GET /api/v1/documents` and `GET /api/v1/documents/{id}` return only role-authorized metadata.
+- `POST /api/v1/documents` accepts multipart `metadata` JSON and a `file`; new versions begin as `DRAFT`.
+- `PUT /api/v1/documents/{id}` updates document metadata.
+- `POST /api/v1/documents/{id}/versions` adds an ingested draft version.
+- `POST /api/v1/documents/{id}/activate` activates the newest draft.
+- `POST /api/v1/documents/{id}/versions/{versionId}/activate` activates a selected version.
+- `POST /api/v1/documents/{id}/deactivate` deactivates the active version.
+
+Activation supersedes the prior active version. Superseded versions and extracted document
+content remain available in the in-memory repository for historical traceability; response
+DTOs expose version status and processing counts, not the extracted text.
+
 ## Demo users
 
 | Username | Password | Role |
