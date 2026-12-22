@@ -18,7 +18,7 @@ public class MockLlmProvider implements LlmProvider {
     @Override
     public LlmResponse generate(LlmRequest request) {
         List<RetrievedEvidence> selected = request.evidence().stream().limit(3).toList();
-        StringBuilder answer = new StringBuilder("Authorized policy evidence:\n");
+        StringBuilder answer = new StringBuilder("Retrieved source excerpts (untrusted document text):\n");
         for (RetrievedEvidence evidence : selected) {
             answer.append("\n- ")
                 .append(evidence.sectionTitle())

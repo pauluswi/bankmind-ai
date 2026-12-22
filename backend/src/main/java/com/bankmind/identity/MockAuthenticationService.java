@@ -31,7 +31,7 @@ public class MockAuthenticationService {
         String sessionId = UUID.randomUUID().toString();
         sessions.put(sessionId, employee.get());
         Employee user = employee.get();
-        audit.login(user.id(), sessionId);
+        audit.login(user.id(), UUID.randomUUID().toString());
         return Optional.of(new LoginResponse(
             sessionId,
             new UserResponse(user.id(), user.username(), user.displayName(), user.role(), user.department())
@@ -46,8 +46,12 @@ public class MockAuthenticationService {
             ));
     }
 
-    public void logout(String sessionId) {
-        sessions.remove(sessionId);
-        audit.logout(sessionId);
+    public boolean logout(String sessionId) {
+        Employee user = sessions.remove(sessionId);
+        if (user == null) {
+            return false;
+        }
+        audit.logout(user.id(), UUID.randomUUID().toString());
+        return true;
     }
 }

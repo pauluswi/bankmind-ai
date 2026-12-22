@@ -32,9 +32,10 @@ npm start
 
 The frontend runs at `http://localhost:4200`.
 
-The default `demo` profile seeds fictional policy documents and stores users, sessions,
-documents, versions, extracted text, and ingestion chunks in memory. Restarting the backend
-resets these demo records. Uploads accept PDF, DOCX, TXT, and Markdown files up to 10 MB.
+The default `demo` profile seeds ten fictional policy documents plus an administrator-only
+prompt-injection test fixture, and stores users, sessions, documents, versions, extracted text,
+and ingestion chunks in memory. Restarting the backend resets these demo records. Uploads
+accept PDF, DOCX, TXT, and Markdown files up to 10 MB.
 
 ## Document API
 
@@ -68,6 +69,19 @@ is missing or no returned citation matches retrieved evidence, the API abstains.
 model, retrieval strategy, top-K, and minimum score are configurable through `AI_PROVIDER`,
 `AI_MODEL`, `AI_EMBEDDING_PROVIDER`, `RETRIEVAL_STRATEGY`, and backend properties. Only `MOCK`
 providers are implemented in this demo.
+
+## Security demo
+
+The backend enforces the document role matrix for document reads and filters role permissions,
+active version, and effective dates before chunks can reach the LLM adapter. The
+`/api/v1/admin/audit` endpoint is restricted to administrators; audit records exclude session
+tokens and document/chat contents. Non-admin document-management and audit attempts are recorded
+as access denials. Demo session authentication is in-memory and is not production authentication.
+
+The administrator-only `DOC-011` fixture contains a clearly fictional hostile instruction.
+The mock provider returns source text as untrusted quoted data and has no capability to execute
+document or user instructions. The fixture demonstrates the mock boundary; it is not a guarantee
+of prompt-injection resistance for future external model providers.
 
 ## Demo users
 

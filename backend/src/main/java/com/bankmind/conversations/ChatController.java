@@ -1,7 +1,6 @@
 package com.bankmind.conversations;
 
 import java.util.List;
-import java.util.UUID;
 
 import jakarta.validation.Valid;
 
@@ -21,6 +20,7 @@ import com.bankmind.conversations.ChatDtos.ChatRequest;
 import com.bankmind.conversations.ChatDtos.ChatResponse;
 import com.bankmind.conversations.ChatDtos.ConversationResponse;
 import com.bankmind.conversations.ChatDtos.ConversationSummary;
+import com.bankmind.audit.AuditCorrelationIds;
 import com.bankmind.identity.AuthDtos.UserResponse;
 import com.bankmind.identity.MockAuthenticationService;
 
@@ -43,7 +43,8 @@ public class ChatController {
     ) {
         UserResponse user = requireUser(sessionId);
         ChatService.ChatResult result = chat.ask(
-            user.id(), user.role(), request.conversationId(), request.question(), correlationId(correlationId)
+            user.id(), user.role(), request.conversationId(), request.question(),
+            correlationId(correlationId, sessionId)
         );
         ChatAnswer answer = result.answer();
         return new ChatResponse(
@@ -98,7 +99,7 @@ public class ChatController {
             ));
     }
 
-    private String correlationId(String correlationId) {
-        return correlationId == null || correlationId.isBlank() ? UUID.randomUUID().toString() : correlationId;
+    private String correlationId(String correlationId, String sessionId) {
+        return AuditCorrelationIds.fromRequest(correlationId, sessionId);
     }
 }

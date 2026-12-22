@@ -15,15 +15,15 @@ public class InMemoryAuditRepository {
         events.add(event);
     }
 
-    public AuditEvent login(String userId, String sessionId) {
+    public AuditEvent login(String userId, String correlationId) {
         AuditEvent event = new AuditEvent(
             UUID.randomUUID().toString(),
             userId,
             "LOGIN",
-            java.time.Instant.now(),
+            Instant.now(),
             null,
             "SUCCESS",
-            sessionId
+            correlationId
         );
         record(event);
         return event;
@@ -43,15 +43,29 @@ public class InMemoryAuditRepository {
         return event;
     }
 
-    public AuditEvent logout(String sessionId) {
+    public AuditEvent logout(String userId, String correlationId) {
         AuditEvent event = new AuditEvent(
             UUID.randomUUID().toString(),
-            null,
+            userId,
             "LOGOUT",
             Instant.now(),
             null,
             "SUCCESS",
-            sessionId
+            correlationId
+        );
+        record(event);
+        return event;
+    }
+
+    public AuditEvent accessDenied(String userId, String resourceId, String correlationId) {
+        AuditEvent event = new AuditEvent(
+            UUID.randomUUID().toString(),
+            userId,
+            "ACCESS_DENIED",
+            Instant.now(),
+            resourceId,
+            "DENIED",
+            correlationId
         );
         record(event);
         return event;

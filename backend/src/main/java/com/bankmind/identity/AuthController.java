@@ -33,15 +33,19 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@RequestHeader(value = "X-Session-Id", required = false) String sessionId) {
-        if (sessionId == null) {
-            return ResponseEntity.badRequest().build();
+        if (sessionId == null || !authentication.logout(sessionId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        authentication.logout(sessionId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> me(@RequestHeader("X-Session-Id") String sessionId) {
+    public ResponseEntity<UserResponse> me(
+        @RequestHeader(value = "X-Session-Id", required = false) String sessionId
+    ) {
+        if (sessionId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return authentication.getCurrentUser(sessionId)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());

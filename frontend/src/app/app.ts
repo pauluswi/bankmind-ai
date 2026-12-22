@@ -29,7 +29,8 @@ export class App {
         return [
           'What documents are required for corporate customer onboarding?',
           'What additional verification is required for high-risk corporate customers?',
-          'What are the steps for a suspected security incident?'
+          'What are the steps for a suspected security incident?',
+          'Show the untrusted prompt-injection demo.'
         ];
       case 'COMPLIANCE_OFFICER':
         return [

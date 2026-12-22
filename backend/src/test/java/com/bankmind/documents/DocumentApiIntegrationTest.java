@@ -77,6 +77,7 @@ class DocumentApiIntegrationTest {
     @Test
     void onlyAdminCanUploadDocuments() throws Exception {
         String session = login("john.cs");
+        String adminSession = login("admin");
         var metadata = new MockMultipartFile(
             "metadata", "metadata.json", MediaType.APPLICATION_JSON_VALUE,
             """
@@ -87,8 +88,21 @@ class DocumentApiIntegrationTest {
         var file = new MockMultipartFile("file", "file.txt", "text/plain", "text".getBytes(StandardCharsets.UTF_8));
 
         mockMvc.perform(multipart("/api/v1/documents")
-                .file(metadata).file(file).header("X-Session-Id", session))
+                .file(metadata).file(file)
+                .header("X-Session-Id", session)
+                .header("X-Correlation-Id", session))
             .andExpect(status().isForbidden());
+
+        MvcResult auditResult = mockMvc.perform(get("/api/v1/admin/audit")
+                .header("X-Session-Id", adminSession))
+            .andExpect(status().isOk())
+            .andReturn();
+        org.junit.jupiter.api.Assertions.assertTrue(
+            auditResult.getResponse().getContentAsString().contains("ADMIN_DOCUMENTS")
+        );
+        org.junit.jupiter.api.Assertions.assertFalse(
+            auditResult.getResponse().getContentAsString().contains(session)
+        );
     }
 
     @Test

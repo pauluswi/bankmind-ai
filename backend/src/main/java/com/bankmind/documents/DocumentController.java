@@ -1,7 +1,6 @@
 package com.bankmind.documents;
 
 import java.util.List;
-import java.util.UUID;
 
 import jakarta.validation.Valid;
 
@@ -20,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.bankmind.audit.InMemoryAuditRepository;
+import com.bankmind.audit.AuditCorrelationIds;
 import com.bankmind.documents.DocumentDtos.DocumentResponse;
 import com.bankmind.documents.DocumentDtos.VersionResponse;
 import com.bankmind.identity.AuthDtos.UserResponse;
@@ -31,10 +32,16 @@ import com.bankmind.identity.Role;
 public class DocumentController {
     private final DocumentManagementService documents;
     private final MockAuthenticationService authentication;
+    private final InMemoryAuditRepository audit;
 
-    public DocumentController(DocumentManagementService documents, MockAuthenticationService authentication) {
+    public DocumentController(
+        DocumentManagementService documents,
+        MockAuthenticationService authentication,
+        InMemoryAuditRepository audit
+    ) {
         this.documents = documents;
         this.authentication = authentication;
+        this.audit = audit;
     }
 
     @GetMapping
@@ -53,7 +60,7 @@ public class DocumentController {
     ) {
         UserResponse user = requireUser(sessionId);
         return DocumentResponse.from(documents.getFor(
-            user.role(), documentId, user.id(), correlationId(correlationId)
+            user.role(), documentId, user.id(), correlationId(correlationId, sessionId)
         ));
     }
 
@@ -64,9 +71,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         KnowledgeDocument document = documents.create(
-            metadata, file, user.id(), correlationId(correlationId)
+            metadata, file, user.id(), correlationId(correlationId, sessionId)
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(DocumentResponse.from(document));
     }
@@ -78,9 +85,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         return DocumentResponse.from(documents.update(
-            documentId, metadata, user.id(), correlationId(correlationId)
+            documentId, metadata, user.id(), correlationId(correlationId, sessionId)
         ));
     }
 
@@ -91,7 +98,7 @@ public class DocumentController {
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
         UserResponse user = requireUser(sessionId);
-        return documents.getFor(user.role(), documentId, user.id(), correlationId(correlationId))
+        return documents.getFor(user.role(), documentId, user.id(), correlationId(correlationId, sessionId))
             .versions().stream().map(VersionResponse::from).toList();
     }
 
@@ -103,9 +110,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         KnowledgeDocument document = documents.uploadVersion(
-            documentId, metadata, file, user.id(), correlationId(correlationId)
+            documentId, metadata, file, user.id(), correlationId(correlationId, sessionId)
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(DocumentResponse.from(document));
     }
@@ -116,9 +123,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         return DocumentResponse.from(documents.activateLatestDraft(
-            documentId, user.id(), correlationId(correlationId)
+            documentId, user.id(), correlationId(correlationId, sessionId)
         ));
     }
 
@@ -129,9 +136,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         return DocumentResponse.from(documents.activate(
-            documentId, versionId, user.id(), correlationId(correlationId)
+            documentId, versionId, user.id(), correlationId(correlationId, sessionId)
         ));
     }
 
@@ -141,9 +148,9 @@ public class DocumentController {
         @RequestHeader(value = "X-Session-Id", required = false) String sessionId,
         @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId
     ) {
-        UserResponse user = requireAdmin(sessionId);
+        UserResponse user = requireAdmin(sessionId, correlationId);
         return DocumentResponse.from(documents.deactivate(
-            documentId, user.id(), correlationId(correlationId)
+            documentId, user.id(), correlationId(correlationId, sessionId)
         ));
     }
 
@@ -157,15 +164,16 @@ public class DocumentController {
             ));
     }
 
-    private UserResponse requireAdmin(String sessionId) {
+    private UserResponse requireAdmin(String sessionId, String correlationId) {
         UserResponse user = requireUser(sessionId);
         if (user.role() != Role.ADMIN) {
+            audit.accessDenied(user.id(), "ADMIN_DOCUMENTS", correlationId(correlationId, sessionId));
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator role is required.");
         }
         return user;
     }
 
-    private String correlationId(String correlationId) {
-        return correlationId == null || correlationId.isBlank() ? UUID.randomUUID().toString() : correlationId;
+    private String correlationId(String correlationId, String sessionId) {
+        return AuditCorrelationIds.fromRequest(correlationId, sessionId);
     }
 }
