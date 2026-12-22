@@ -1,6 +1,87 @@
 # BankMind AI
 
-Demo-first banking knowledge intelligence platform. The project uses a Spring Boot modular monolith and Angular frontend with mock infrastructure; no Docker is required.
+![Java 21+](https://img.shields.io/badge/Java-21%2B-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot 4.2.1](https://img.shields.io/badge/Spring_Boot-4.2.1-6DB33F?logo=springboot&logoColor=white)
+![Angular 20](https://img.shields.io/badge/Angular-20-DD0031?logo=angular&logoColor=white)
+![Mock first](https://img.shields.io/badge/Approach-mock--first-4C6A92)
+![No Docker](https://img.shields.io/badge/Infrastructure-no_Docker-2496ED?logo=docker&logoColor=white)
+
+## Introduction
+
+BankMind AI is a local, demo-first showcase of a banking knowledge assistant built around
+Retrieval-Augmented Generation (RAG). Employees ask questions about fictional banking policies;
+the application retrieves evidence they are authorized to see and returns an answer with
+inspectable citations. Administrators can upload documents, manage versions, and review audit
+events.
+
+The project demonstrates how RAG, role-based document access, version-aware retrieval, provider
+abstraction, and citation validation fit together in a modular monolith. It favors deterministic
+mocks and in-memory repositories so the complete demo runs locally without Docker or external AI
+credentials. This is an architecture and implementation demo, not a production banking system.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Employee[Bank employee] --> UI[Angular employee chat portal]
+    UI --> API[Spring Boot REST API]
+    Admin[System administrator] -->|authorized admin session| API
+
+    subgraph Backend["Spring Boot modular monolith"]
+        Identity[Identity and RBAC]
+        Documents[Document management]
+        Ingestion[Tika extraction and chunking]
+        Chat[Chat and conversations]
+        RAG[RAG orchestration]
+        Filter[Role and active-version filters]
+        Retrieval[Hybrid retrieval]
+        Citation[Citation validation]
+        Audit[Audit events]
+    end
+
+    subgraph Adapters["Replaceable demo adapters"]
+        Embedding[Deterministic mock embeddings]
+        LLM[Deterministic mock LLM]
+    end
+
+    subgraph Stores["In-memory demo repositories"]
+        UserStore[Users]
+        DocumentStore[Documents and chunks]
+        ConversationStore[Conversations]
+        AuditStore[Audit events]
+    end
+
+    API --> Identity
+    API --> Documents
+    API --> Chat
+    Identity --> UserStore
+    Identity -->|authenticated role| Filter
+    Documents --> Ingestion
+    Ingestion --> DocumentStore
+    Documents --> DocumentStore
+    Chat --> RAG
+    Chat --> ConversationStore
+    RAG --> Filter
+    Filter -->|authorized active chunks only| Retrieval
+    DocumentStore --> Retrieval
+    Retrieval --> Embedding
+    Retrieval -->|ranked evidence| LLM
+    LLM --> Citation
+    Retrieval --> Citation
+    Citation -->|answer with verified sources| API
+    Chat --> Audit
+    Documents --> Audit
+    Identity --> Audit
+    Audit --> AuditStore
+```
+
+The Angular portal calls the Spring Boot API; business capabilities remain modules in one
+backend process. For every question, the backend filters by the signed-in user's role and active
+document version before retrieving evidence for the mock LLM. Citations are checked against
+retrieved chunks before returning an answer. Document ingestion and all repositories run locally;
+the mock adapters can later be replaced without changing the overall flow.
+
+The default demo profile uses in-memory sample data. No Docker or external AI service is needed.
 
 ## Local demo
 
