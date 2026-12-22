@@ -1,12 +1,7 @@
 # BankMind AI
-## REQUIREMENTS.md
 
-**Project:** BankMind AI – Enterprise Banking Knowledge Intelligence Platform  
-**Document Type:** Product & Technical Requirements  
-**Version:** 1.0  
-**Status:** Initial Development Specification  
-**Project Type:** AI Solution Architecture Showcase  
-**Implementation Strategy:** Demo-first, mock-heavy, locally executable
+### Enterprise Banking Knowledge Intelligence Platform
+### AI Solution Architecture Showcase
 
 ---
 
@@ -345,7 +340,7 @@ Citation information:
 
 Example:
 
-Corporate_KYC_Policy_v2.1.pdf  
+Corporate_KYC_Policy_v2.1.pdf
 Page 12 – Section 3.2 – Customer Identification
 
 The frontend MUST allow users to inspect the supporting source.
