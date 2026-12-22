@@ -6,6 +6,14 @@ Demo-first banking knowledge intelligence platform. The project uses a Spring Bo
 
 Java 21+ and Node.js 20+ are required.
 
+Start both local services with one command:
+
+```bash
+./demo.sh
+```
+
+The script builds and launches the backend and frontend, waits for both to be ready, and writes logs and PID files under the ignored `.demo/` directory. Use `./demo.sh stop`, `./demo.sh status`, or `./demo.sh logs` to manage the demo. It will not stop services that it did not launch.
+
 ### Backend
 
 ```bash
