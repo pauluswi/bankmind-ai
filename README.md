@@ -19,6 +19,18 @@ abstraction, and citation validation fit together in a modular monolith. It favo
 mocks and in-memory repositories so the complete demo runs locally without Docker or external AI
 credentials. This is an architecture and implementation demo, not a production banking system.
 
+## Why banks need this
+
+Bank employees need quick, dependable answers from a large and frequently changing body of
+policies, procedures, and product guidance. When that knowledge is scattered across documents,
+finding the right answer takes time—and using outdated or unauthorized guidance can create
+operational and compliance risks.
+
+A permission-aware knowledge assistant can make approved information easier to find while
+showing the source behind each answer. BankMind AI demonstrates that approach with role-based
+access, active document versions, citations, and audit events. These capabilities are intended
+to illustrate the design; this demo does not replace a bank's governed systems or controls.
+
 ## Architecture
 
 ```mermaid
