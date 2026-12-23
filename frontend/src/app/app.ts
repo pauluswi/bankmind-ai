@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ChatMessage, ChatService, ConversationSummary } from './chat.service';
+import { ChatMessage, ChatService, ConversationSummary, FeedbackCategory } from './chat.service';
 import { AuthService, User } from './auth.service';
 import { finalize } from 'rxjs';
 
@@ -22,6 +22,16 @@ export class App {
   protected readonly conversationId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly feedbackSubmitted = signal<Record<string, boolean>>({});
+  protected readonly feedbackPending = signal<Record<string, boolean>>({});
+  protected readonly feedbackErrors = signal<Record<string, boolean>>({});
+  protected readonly feedbackOptions: { category: FeedbackCategory; label: string }[] = [
+    { category: 'HELPFUL', label: 'Helpful' },
+    { category: 'NOT_HELPFUL', label: 'Not helpful' },
+    { category: 'INCORRECT_INFORMATION', label: 'Incorrect information' },
+    { category: 'MISSING_INFORMATION', label: 'Missing information' },
+    { category: 'INCORRECT_CITATION', label: 'Incorrect citation' }
+  ];
   protected question = '';
   protected readonly suggestions = computed(() => {
     switch (this.auth.user()?.role) {
@@ -123,7 +133,7 @@ export class App {
       next: response => {
         this.conversationId.set(response.conversationId);
         this.messages.update(messages => [...messages, {
-          messageId: crypto.randomUUID(),
+          messageId: response.messageId,
           role: 'ASSISTANT',
           content: response.answer,
           createdAt: new Date().toISOString(),
@@ -151,6 +161,21 @@ export class App {
         this.loadConversations();
       },
       error: () => this.error.set('Could not delete this conversation.')
+    });
+  }
+
+  protected submitFeedback(message: ChatMessage, category: FeedbackCategory): void {
+    const conversationId = this.conversationId();
+    if (!conversationId || this.feedbackPending()[message.messageId]) {
+      return;
+    }
+    this.feedbackErrors.update(errors => ({ ...errors, [message.messageId]: false }));
+    this.feedbackPending.update(pending => ({ ...pending, [message.messageId]: true }));
+    this.chat.submitFeedback(conversationId, message.messageId, category).pipe(
+      finalize(() => this.feedbackPending.update(pending => ({ ...pending, [message.messageId]: false })))
+    ).subscribe({
+      next: () => this.feedbackSubmitted.update(submitted => ({ ...submitted, [message.messageId]: true })),
+      error: () => this.feedbackErrors.update(errors => ({ ...errors, [message.messageId]: true }))
     });
   }
 

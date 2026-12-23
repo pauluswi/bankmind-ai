@@ -9,21 +9,25 @@ import org.springframework.stereotype.Service;
 import com.bankmind.audit.AuditEvent;
 import com.bankmind.audit.InMemoryAuditRepository;
 import com.bankmind.identity.Role;
+import com.bankmind.quality.InMemoryAiMetricsRepository;
 
 @Service
 public class ChatService {
     private final InMemoryConversationRepository conversations;
     private final RagOrchestrator rag;
     private final InMemoryAuditRepository audit;
+    private final InMemoryAiMetricsRepository metrics;
 
     public ChatService(
         InMemoryConversationRepository conversations,
         RagOrchestrator rag,
-        InMemoryAuditRepository audit
+        InMemoryAuditRepository audit,
+        InMemoryAiMetricsRepository metrics
     ) {
         this.conversations = conversations;
         this.rag = rag;
         this.audit = audit;
+        this.metrics = metrics;
     }
 
     public Conversation createConversation(String userId) {
@@ -60,16 +64,23 @@ public class ChatService {
             .collect(java.util.stream.Collectors.joining("\n"));
 
         recordAudit(userId, "QUESTION_SUBMISSION", conversation.conversationId(), "SUCCESS", correlationId);
+        long startedAt = System.nanoTime();
         ChatAnswer answer = rag.answer(role, question, context);
+        double responseTimeMillis = (System.nanoTime() - startedAt) / 1_000_000.0;
         recordAudit(
             userId, "DOCUMENT_RETRIEVAL", conversation.conversationId(),
             answer.status() == AnswerStatus.ANSWERED ? "SUCCESS" : "NO_EVIDENCE", correlationId
         );
-        conversations.appendExchange(conversation.conversationId(), userId, question, answer);
+        Conversation updatedConversation = conversations.appendExchange(
+            conversation.conversationId(), userId, question, answer
+        );
+        ConversationMessage responseMessage = updatedConversation.messages()
+            .get(updatedConversation.messages().size() - 1);
+        metrics.record(responseTimeMillis, answer);
         recordAudit(
             userId, "AI_RESPONSE_GENERATION", conversation.conversationId(), answer.status().name(), correlationId
         );
-        return new ChatResult(conversation.conversationId(), answer);
+        return new ChatResult(conversation.conversationId(), responseMessage.messageId(), answer);
     }
 
     private void recordAudit(
@@ -84,6 +95,6 @@ public class ChatService {
         ));
     }
 
-    public record ChatResult(String conversationId, ChatAnswer answer) {
+    public record ChatResult(String conversationId, String messageId, ChatAnswer answer) {
     }
 }

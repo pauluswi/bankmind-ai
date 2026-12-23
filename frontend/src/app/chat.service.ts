@@ -45,6 +45,7 @@ export interface Conversation extends Omit<ConversationSummary, 'messageCount'> 
 
 export interface ChatResponse {
   conversationId: string;
+  messageId: string;
   answer: string;
   status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE';
   citations: Citation[];
@@ -52,6 +53,13 @@ export interface ChatResponse {
   inputTokens: number;
   outputTokens: number;
 }
+
+export type FeedbackCategory =
+  | 'HELPFUL'
+  | 'NOT_HELPFUL'
+  | 'INCORRECT_INFORMATION'
+  | 'MISSING_INFORMATION'
+  | 'INCORRECT_CITATION';
 
 @Injectable({ providedIn: 'root' })
 export class ChatService {
@@ -78,6 +86,16 @@ export class ChatService {
 
   sendMessage(question: string, conversationId: string | null) {
     return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, { question, conversationId }, {
+      headers: this.sessionHeaders()
+    });
+  }
+
+  submitFeedback(conversationId: string, messageId: string, category: FeedbackCategory) {
+    return this.http.post<void>(`${this.apiUrl}/feedback`, {
+      conversationId,
+      messageId,
+      category
+    }, {
       headers: this.sessionHeaders()
     });
   }

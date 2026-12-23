@@ -163,6 +163,26 @@ model, retrieval strategy, top-K, and minimum score are configurable through `AI
 `AI_MODEL`, `AI_EMBEDDING_PROVIDER`, `RETRIEVAL_STRATEGY`, and backend properties. Only `MOCK`
 providers are implemented in this demo.
 
+## Feedback and AI quality
+
+Employees can rate an assistant response as helpful, not helpful, incorrect information, missing
+information, or incorrect citation. Feedback is kept in memory, scoped to the signed-in user and
+answer, and summarized in administrator metrics.
+
+Administrators can run the repeatable 40-case mock evaluation and view local demo metrics:
+
+- `GET /api/v1/admin/evaluation` reports retrieval Recall@5, context precision, evidence support,
+  answer relevance, citation accuracy, abstention accuracy, access-control pass rate, and latency.
+- `GET /api/v1/admin/metrics` summarizes question outcomes, estimated tokens, response latency,
+  citation counts, and feedback categories.
+- `POST /api/v1/feedback` submits a rating for an assistant message.
+
+The evaluation set covers 20 answerable questions, 5 multi-document questions, 5 insufficient
+evidence questions, 5 access-control scenarios, and 5 citation-validation scenarios. The checks
+and AI telemetry are deterministic/local heuristics; evidence support is a faithfulness proxy, and
+estimated tokens and provider cost are simulated. These numbers are for demonstrating repeatable
+quality checks, not production model evaluation.
+
 ## Security demo
 
 The backend enforces the document role matrix for document reads and filters role permissions,

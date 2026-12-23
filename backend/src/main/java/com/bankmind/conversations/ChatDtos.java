@@ -21,6 +21,7 @@ public final class ChatDtos {
 
     public record ChatResponse(
         String conversationId,
+        String messageId,
         String answer,
         AnswerStatus status,
         List<Citation> citations,

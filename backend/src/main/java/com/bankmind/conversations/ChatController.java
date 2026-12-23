@@ -48,7 +48,7 @@ public class ChatController {
         );
         ChatAnswer answer = result.answer();
         return new ChatResponse(
-            result.conversationId(), answer.answer(), answer.status(), answer.citations(),
+            result.conversationId(), result.messageId(), answer.answer(), answer.status(), answer.citations(),
             answer.provider(), answer.inputTokens(), answer.outputTokens()
         );
     }

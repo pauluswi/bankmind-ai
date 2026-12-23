@@ -102,6 +102,27 @@
                       {{ provider.provider }} · {{ provider.model }} · {{ message.inputTokens + message.outputTokens }} estimated tokens
                     </p>
                   }
+                  @if (message.role === 'ASSISTANT') {
+                    <div class="feedback-panel">
+                      @if (feedbackSubmitted()[message.messageId]) {
+                        <span class="feedback-thanks">Thank you for your feedback.</span>
+                      } @else {
+                        <span class="feedback-prompt">Rate this response:</span>
+                        <div class="feedback-actions">
+                          @for (option of feedbackOptions; track option.category) {
+                            <button
+                              type="button"
+                              [disabled]="feedbackPending()[message.messageId]"
+                              (click)="submitFeedback(message, option.category)"
+                            >{{ option.label }}</button>
+                          }
+                        </div>
+                        @if (feedbackErrors()[message.messageId]) {
+                          <span class="feedback-error" role="alert">Feedback could not be saved.</span>
+                        }
+                      }
+                    </div>
+                  }
                 </div>
               </article>
             }
