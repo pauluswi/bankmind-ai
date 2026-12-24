@@ -95,6 +95,16 @@ the mock adapters can later be replaced without changing the overall flow.
 
 The default demo profile uses in-memory sample data. No Docker or external AI service is needed.
 
+## Frontend preview
+
+The employee portal presents authorized answers with inspectable source citations and clearly
+labels the mock provider and response status.
+
+![BankMind AI employee portal showing a cited answer](frontend/docs/screenshots/03-authorized-answer.png)
+
+For the complete login, role-abstention, administrator dashboard, evaluation, and reset journey,
+see the [frontend UI guide](frontend/README.md).
+
 ## Local demo
 
 Java 21+ and Node.js 20+ are required.
