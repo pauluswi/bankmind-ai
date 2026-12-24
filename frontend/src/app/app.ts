@@ -1,20 +1,53 @@
-import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChatMessage, ChatService, ConversationSummary, FeedbackCategory } from './chat.service';
 import { AuthService, User } from './auth.service';
 import { finalize } from 'rxjs';
 
+export interface AdminDashboard {
+  documentCount: number;
+  activeDocumentCount: number;
+  conversationCount: number;
+  auditEventCount: number;
+  feedbackCount: number;
+  ai: {
+    totalQuestions: number;
+    successfulResponses: number;
+    noAnswerResponses: number;
+    averageResponseLatencyMillis: number;
+    averageCitationCount: number;
+  };
+  simulated: boolean;
+  environment: string;
+}
+
+export interface EvaluationReport {
+  totalCases: number;
+  evaluationMode: string;
+  metrics: {
+    retrievalRecallAt5: number;
+    contextPrecisionAt5: number;
+    evidenceSupportRate: number;
+    answerRelevanceRate: number;
+    citationAccuracy: number;
+    abstentionAccuracy: number;
+    accessControlPassRate: number;
+  };
+  failedChecks: { caseId: string; check: string }[];
+}
+
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, DecimalPipe, FormsModule],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App {
   protected readonly auth = inject(AuthService);
   private readonly chat = inject(ChatService);
+  private readonly http = inject(HttpClient);
   protected username = 'john.cs';
   protected password = 'demo123';
   protected readonly messages = signal<ChatMessage[]>([]);
@@ -25,6 +58,12 @@ export class App {
   protected readonly feedbackSubmitted = signal<Record<string, boolean>>({});
   protected readonly feedbackPending = signal<Record<string, boolean>>({});
   protected readonly feedbackErrors = signal<Record<string, boolean>>({});
+  protected readonly adminDashboard = signal(false);
+  protected readonly dashboard = signal<AdminDashboard | null>(null);
+  protected readonly dashboardError = signal('');
+  protected readonly dashboardBusy = signal(false);
+  protected readonly evaluation = signal<EvaluationReport | null>(null);
+  protected readonly resetMessage = signal('');
   protected readonly feedbackOptions: { category: FeedbackCategory; label: string }[] = [
     { category: 'HELPFUL', label: 'Helpful' },
     { category: 'NOT_HELPFUL', label: 'Not helpful' },
@@ -92,6 +131,50 @@ export class App {
     this.auth.logout().subscribe({
       next: () => this.resetChat(),
       error: () => this.error.set('Sign out failed. Please try again.')
+    });
+  }
+
+  protected openAdminDashboard(): void {
+    this.adminDashboard.set(true);
+    this.loadDashboard();
+  }
+
+  protected closeAdminDashboard(): void {
+    this.adminDashboard.set(false);
+  }
+
+  protected loadDashboard(): void {
+    this.dashboardError.set('');
+    this.http.get<AdminDashboard>('http://localhost:8081/api/v1/admin/dashboard', {
+      headers: this.adminHeaders()
+    }).subscribe({
+      next: dashboard => this.dashboard.set(dashboard),
+      error: () => this.dashboardError.set('Could not load the administrator dashboard.')
+    });
+  }
+
+  protected runEvaluation(): void {
+    this.dashboardBusy.set(true);
+    this.http.get<EvaluationReport>('http://localhost:8081/api/v1/admin/evaluation', {
+      headers: this.adminHeaders()
+    }).pipe(finalize(() => this.dashboardBusy.set(false))).subscribe({
+      next: report => this.evaluation.set(report),
+      error: () => this.dashboardError.set('Could not run the mock evaluation.')
+    });
+  }
+
+  protected resetDemo(): void {
+    this.dashboardBusy.set(true);
+    this.resetMessage.set('');
+    this.http.post<{ message: string }>('http://localhost:8081/api/v1/admin/demo/reset', {}, {
+      headers: this.adminHeaders()
+    }).pipe(finalize(() => this.dashboardBusy.set(false))).subscribe({
+      next: response => {
+        this.resetMessage.set(response.message);
+        this.evaluation.set(null);
+        this.loadDashboard();
+      },
+      error: () => this.dashboardError.set('Could not reset demo data.')
     });
   }
 
@@ -212,7 +295,19 @@ export class App {
     this.conversationId.set(null);
     this.messages.set([]);
     this.conversations.set([]);
+    this.adminDashboard.set(false);
+    this.dashboard.set(null);
+    this.evaluation.set(null);
+    this.resetMessage.set('');
     this.error.set('');
+  }
+
+  private adminHeaders(): HttpHeaders {
+    const sessionId = localStorage.getItem('bankmind-session');
+    if (!sessionId) {
+      throw new Error('A signed-in administrator session is required.');
+    }
+    return new HttpHeaders({ 'X-Session-Id': sessionId });
   }
 
   private loginError(error: unknown): string {

@@ -41,7 +41,14 @@
           <p class="eyebrow">EMPLOYEE PORTAL</p>
           <h1>Banking knowledge assistant</h1>
         </div>
-        <span class="provider-badge"><span></span> MOCK AI · DEMO</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          @if (auth.user()?.role === 'ADMIN') {
+            <button type="button" class="sign-out" (click)="adminDashboard() ? closeAdminDashboard() : openAdminDashboard()">
+              {{ adminDashboard() ? 'Close dashboard' : 'Admin dashboard' }}
+            </button>
+          }
+          <span class="provider-badge"><span></span> MOCK AI · DEMO</span>
+        </div>
       </header>
 
       @if (error()) {
@@ -49,7 +56,52 @@
       }
 
       <section class="conversation">
-        @if (messages().length === 0) {
+        @if (adminDashboard()) {
+          <div class="welcome" aria-label="Administrator dashboard">
+            <p class="eyebrow">ADMINISTRATOR · MOCK DEMO</p>
+            <h2>Demo operations dashboard</h2>
+            @if (dashboardError()) {
+              <p class="error-banner" role="alert">{{ dashboardError() }}</p>
+            }
+            @if (dashboard(); as summary) {
+              <div class="suggestions">
+                <button type="button"><span><strong>{{ summary.documentCount }}</strong><br>Documents</span></button>
+                <button type="button"><span><strong>{{ summary.activeDocumentCount }}</strong><br>Active documents</span></button>
+                <button type="button"><span><strong>{{ summary.ai.totalQuestions }}</strong><br>Questions</span></button>
+                <button type="button"><span><strong>{{ summary.feedbackCount }}</strong><br>Feedback items</span></button>
+              </div>
+              <p class="welcome-copy">
+                {{ summary.conversationCount }} conversations · {{ summary.auditEventCount }} audit events
+                · {{ summary.ai.successfulResponses }} answered · {{ summary.ai.noAnswerResponses }} abstained
+              </p>
+            }
+            <div class="suggestions" style="margin-top:12px;">
+              <button type="button" [disabled]="dashboardBusy()" (click)="runEvaluation()">
+                <span>Run 40-case mock evaluation</span>
+              </button>
+              <button type="button" [disabled]="dashboardBusy()" (click)="resetDemo()">
+                <span>Reset demo data</span>
+              </button>
+            </div>
+            @if (resetMessage()) {
+              <p class="welcome-copy">{{ resetMessage() }}</p>
+            }
+            @if (evaluation(); as report) {
+              <div class="source-card" style="margin-top:12px;">
+                <div class="source-heading">
+                  <strong>{{ report.evaluationMode }}</strong>
+                  <span>{{ report.totalCases }} cases</span>
+                </div>
+                <p>
+                  Recall@5 {{ report.metrics.retrievalRecallAt5 | number:'1.2-2' }}
+                  · Precision {{ report.metrics.contextPrecisionAt5 | number:'1.2-2' }}
+                  · Abstention {{ report.metrics.abstentionAccuracy | number:'1.2-2' }}
+                  · Access {{ report.metrics.accessControlPassRate | number:'1.2-2' }}
+                </p>
+              </div>
+            }
+          </div>
+        } @else if (messages().length === 0) {
           <div class="welcome">
             <span class="welcome-mark">✦</span>
             <p class="eyebrow">YOUR POLICY COPILOT</p>

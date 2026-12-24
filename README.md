@@ -183,6 +183,21 @@ and AI telemetry are deterministic/local heuristics; evidence support is a faith
 estimated tokens and provider cost are simulated. These numbers are for demonstrating repeatable
 quality checks, not production model evaluation.
 
+## Showcase demo
+
+The administrator portal view provides a demo dashboard, run-evaluation control, and demo reset.
+Use the [demo scenarios](docs/DEMO-SCENARIOS.md) to demonstrate role separation, active versions,
+abstention, prompt-injection handling, feedback, and quality checks. The architectural decision
+is documented in [ADR 0001](docs/adr/0001-modular-monolith-and-mock-first.md).
+
+Administrator endpoints include:
+
+- `GET /api/v1/admin/dashboard`
+- `GET /api/v1/admin/evaluation`
+- `GET /api/v1/admin/metrics`
+- `GET /api/v1/admin/audit`
+- `POST /api/v1/admin/demo/reset`
+
 ## Security demo
 
 The backend enforces the document role matrix for document reads and filters role permissions,

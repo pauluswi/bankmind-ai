@@ -48,4 +48,12 @@ public class InMemoryConversationRepository {
             .orElseThrow(ConversationNotFoundException::new);
         conversations.remove(conversation.conversationId(), conversation);
     }
+
+    public synchronized void clear() {
+        conversations.clear();
+    }
+
+    public int count() {
+        return conversations.size();
+    }
 }

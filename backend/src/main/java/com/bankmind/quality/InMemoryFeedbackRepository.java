@@ -18,4 +18,8 @@ public class InMemoryFeedbackRepository {
     public List<UserFeedback> findAll() {
         return List.copyOf(feedbackByUserAndMessage.values());
     }
+
+    public synchronized void clear() {
+        feedbackByUserAndMessage.clear();
+    }
 }

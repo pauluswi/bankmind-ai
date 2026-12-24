@@ -74,4 +74,12 @@ public class InMemoryAuditRepository {
     public List<AuditEvent> findAll() {
         return List.copyOf(events);
     }
+
+    public synchronized void clear() {
+        events.clear();
+    }
+
+    public int count() {
+        return events.size();
+    }
 }

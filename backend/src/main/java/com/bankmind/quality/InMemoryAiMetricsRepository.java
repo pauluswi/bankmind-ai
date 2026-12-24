@@ -41,6 +41,16 @@ public class InMemoryAiMetricsRepository {
         );
     }
 
+    public synchronized void clear() {
+        totalQuestions.reset();
+        answered.reset();
+        insufficientEvidence.reset();
+        responseTimeMillis.reset();
+        citations.reset();
+        inputTokens.reset();
+        outputTokens.reset();
+    }
+
     public record Snapshot(
         long totalQuestions,
         long successfulResponses,

@@ -101,6 +101,31 @@ class QualityApiIntegrationTest {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    void adminDashboardAndResetAreAvailableWithoutDocker() throws Exception {
+        String adminSession = login("admin");
+
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                .header("X-Session-Id", adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.documentCount").value(11))
+            .andExpect(jsonPath("$.activeDocumentCount").value(11))
+            .andExpect(jsonPath("$.simulated").value(true))
+            .andExpect(jsonPath("$.environment").value("DEMO"));
+
+        mockMvc.perform(post("/api/v1/admin/demo/reset")
+                .header("X-Session-Id", adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reset").value(true));
+
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                .header("X-Session-Id", adminSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.documentCount").value(11))
+            .andExpect(jsonPath("$.conversationCount").value(0))
+            .andExpect(jsonPath("$.feedbackCount").value(0));
+    }
+
     private String login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
