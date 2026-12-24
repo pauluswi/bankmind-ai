@@ -187,6 +187,18 @@
   background: #fcf0f0;
 }
 
+.dashboard-toggle {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #dce7ec;
+  border-radius: 7px;
+  color: #567184;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
 .workspace {
   display: flex;
   min-width: 0;
@@ -308,20 +320,10 @@
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
-  transition: border-color 120ms, transform 120ms;
 }
 
 .suggestions button:first-child {
   grid-column: span 2;
-}
-
-.suggestions button:hover {
-  transform: translateY(-1px);
-  border-color: #9dc2cd;
-}
-
-.suggestions button span:last-child {
-  color: #3090a1;
 }
 
 .message-list {

@@ -43,7 +43,7 @@
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
           @if (auth.user()?.role === 'ADMIN') {
-            <button type="button" class="sign-out" (click)="adminDashboard() ? closeAdminDashboard() : openAdminDashboard()">
+            <button type="button" class="dashboard-toggle" (click)="adminDashboard() ? closeAdminDashboard() : openAdminDashboard()">
               {{ adminDashboard() ? 'Close dashboard' : 'Admin dashboard' }}
             </button>
           }

@@ -1,59 +1,124 @@
-# Frontend
+# BankMind AI Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.43.
+The frontend is the visual demo journey for BankMind AI. It presents an employee chat experience
+and an administrator view for the local, mock-first banking knowledge system.
 
-## Development server
+## Start the demo
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+From the repository root:
 
 ```bash
-ng generate component component-name
+./demo.sh
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Open `http://localhost:4200`. The backend is available at `http://localhost:8081`.
+
+For direct frontend development:
 
 ```bash
-ng generate --help
+cd frontend
+npm start
 ```
 
-## Building
+## UI journey
 
-To build the project run:
+### 1. Choose a demo role
+
+The first screen is the fictional employee sign-in. It provides quick demo accounts for customer
+service, credit, compliance, IT, and administrator roles.
+
+Use `john.cs / demo123` for the employee journey or `admin / demo123` for the administrator
+journey.
+
+![Employee sign-in](docs/screenshots/01-login.png)
+
+**Story:** The audience starts by selecting a role. The UI identifies the application as a mock
+banking demo and makes role switching quick and predictable.
+
+### 2. Enter the employee workspace
+
+After sign-in, the employee sees conversation history, a new-conversation action, role-specific
+suggested questions, and a banking knowledge chat composer.
+
+![Employee welcome workspace](docs/screenshots/02-employee-welcome.png)
+
+**Story:** The employee can begin from a predefined policy question or ask a free-form question.
+The interface establishes that answers use document permissions and inspectable source citations.
+
+### 3. Receive an authorized answer
+
+Ask:
+
+```text
+What documents are required for corporate customer onboarding?
+```
+
+The answer is assembled from authorized, active evidence and includes a verified source card.
+The card identifies the document, version, section, and source excerpt.
+
+![Authorized answer with citation](docs/screenshots/03-authorized-answer.png)
+
+**Story:** The user can inspect both the answer and the policy evidence behind it. The mock
+provider labels returned source text as untrusted document data.
+
+### 4. Observe role-aware abstention
+
+As `john.cs`, ask:
+
+```text
+Explain credit risk assessment and repayment capacity procedures.
+```
+
+The customer-service role cannot retrieve credit-risk evidence, so the assistant explicitly says
+it does not have sufficient authorized information instead of fabricating a policy.
+
+![Insufficient-evidence response](docs/screenshots/04-role-abstention.png)
+
+**Story:** Role controls occur before retrieval reaches the mock LLM. The model is not responsible
+for deciding whether a document is accessible.
+
+### 5. Open the administrator dashboard
+
+Sign out, sign in as `admin`, and select **Admin dashboard**. The dashboard summarizes documents,
+active documents, questions, conversations, audit events, and feedback.
+
+![Administrator dashboard](docs/screenshots/05-admin-dashboard.png)
+
+**Story:** The administrator has a local operations view of the mock demo. Counts are in-memory
+demo observations rather than production observability.
+
+### 6. Run the AI quality evaluation
+
+From the administrator dashboard, select **Run 40-case mock evaluation**. The UI displays
+retrieval recall, context precision, abstention, and access-control outcomes.
+
+![Mock AI evaluation result](docs/screenshots/06-admin-evaluation.png)
+
+**Story:** The evaluation is repeatable and deterministic. It demonstrates quality signals for the
+mock RAG pipeline without implying real-model or human benchmarking.
+
+### 7. Reset the demonstration
+
+Select **Reset demo data** to restore seeded documents and clear conversations, feedback, metrics,
+and prior demo audit history. The confirmation makes the stateful demo boundary clear.
+
+![Demo reset confirmation](docs/screenshots/07-demo-reset.png)
+
+**Story:** The presenter can return to a known starting state without Docker or external
+infrastructure.
+
+## UI behavior summary
+
+- Role switching uses the mock sign-in.
+- Chat conversations are stored in memory.
+- Answers show status, citations, provider metadata, and estimated token counts.
+- Employees can rate assistant responses.
+- Administrators can run evaluation and reset demo state.
+- Provider, document, session, and metrics data is simulated or in-memory.
+
+## Build and test
 
 ```bash
-ng build
+npm test -- --watch=false
+npm run build
 ```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
