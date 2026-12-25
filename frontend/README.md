@@ -24,16 +24,17 @@ npm start
 
 ### 1. Choose a demo role
 
-The first screen is the fictional employee sign-in. It provides quick demo accounts for customer
-service, credit, compliance, IT, and administrator roles.
+The first screen is the fictional employee sign-in. It shows quick-start credentials for the
+customer-service employee and administrator. Other seeded demo users can also sign in by entering
+their usernames from the [demo user list](../README.md#demo-users).
 
 Use `john.cs / demo123` for the employee journey or `admin / demo123` for the administrator
 journey.
 
 ![Employee sign-in](docs/screenshots/01-login.png)
 
-**Story:** The audience starts by selecting a role. The UI identifies the application as a mock
-banking demo and makes role switching quick and predictable.
+**Story:** The audience starts by signing in as a sample user. The UI identifies the application as
+a mock banking demo; guided scenarios later switch roles automatically when needed.
 
 ### 2. Enter the employee workspace
 
@@ -49,16 +50,21 @@ The guided scenario cards below the suggested prompts can also switch to the req
 and launch a focused example: an authorized answer, a role-restricted question, an unsupported
 question, or the administrator-only untrusted-text fixture.
 
-### 2a. Explore authorized knowledge sources
+### 3. Explore authorized knowledge sources
 
 Select **Knowledge sources** in the top bar to see documents the current role may access. Select
 a document to inspect its category, classification, owner, allowed roles, and version status.
-Opening **Explore** from a citation takes the user directly to that document in the same explorer.
+Selecting **Explore** on a citation takes the user directly to that document in the same explorer.
 
 The source list comes from the authenticated document API, so the interface does not reveal
 documents outside the signed-in role's permissions.
 
-### 3. Receive an authorized answer
+![Authorized source explorer](docs/screenshots/02a-authorized-sources.png)
+
+**Story:** The employee can see which policy versions are active and which roles are authorized,
+without exposing documents that their current role cannot access.
+
+### 4. Receive an authorized answer
 
 Ask:
 
@@ -74,7 +80,7 @@ The card identifies the document, version, section, and source excerpt.
 **Story:** The user can inspect both the answer and the policy evidence behind it. The mock
 provider labels returned source text as untrusted document data.
 
-### 4. Observe role-aware abstention
+### 5. Observe role-aware abstention
 
 As `john.cs`, ask:
 
@@ -90,7 +96,7 @@ it does not have sufficient authorized information instead of fabricating a poli
 **Story:** Role controls occur before retrieval reaches the mock LLM. The model is not responsible
 for deciding whether a document is accessible.
 
-### 5. Open the administrator dashboard
+### 6. Open the administrator dashboard
 
 Sign out, sign in as `admin`, and select **Admin dashboard**. The dashboard summarizes documents,
 active documents, questions, conversations, audit events, and feedback.
@@ -100,7 +106,7 @@ active documents, questions, conversations, audit events, and feedback.
 **Story:** The administrator has a local operations view of the mock demo. Counts are in-memory
 demo observations rather than production observability.
 
-### 6. Run the AI quality evaluation
+### 7. Run the AI quality evaluation
 
 From the administrator dashboard, select **Run 40-case mock evaluation**. The UI displays
 retrieval recall, context precision, abstention, and access-control outcomes.
@@ -110,19 +116,20 @@ retrieval recall, context precision, abstention, and access-control outcomes.
 **Story:** The evaluation is repeatable and deterministic. It demonstrates quality signals for the
 mock RAG pipeline without implying real-model or human benchmarking.
 
-### 7. Reset the demonstration
+### 8. Reset the demonstration
 
 Select **Reset demo data** to restore seeded documents and clear conversations, feedback, metrics,
-and prior demo audit history. The confirmation makes the stateful demo boundary clear.
+and prior demo audit history. The action runs immediately (there is no confirmation dialog) and
+displays a success message when the reset completes.
 
-![Demo reset confirmation](docs/screenshots/07-demo-reset.png)
+![Demo reset success message](docs/screenshots/07-demo-reset.png)
 
 **Story:** The presenter can return to a known starting state without Docker or external
 infrastructure.
 
 ## UI behavior summary
 
-- Role switching uses the mock sign-in.
+- Role switching uses the mock sign-in or the one-click guided scenarios.
 - Chat conversations are stored in memory.
 - Answers show status, citations, provider metadata, and estimated token counts.
 - Employees can rate assistant responses.
