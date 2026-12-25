@@ -43,6 +43,28 @@ export interface Conversation extends Omit<ConversationSummary, 'messageCount'> 
   messages: ChatMessage[];
 }
 
+export interface KnowledgeDocument {
+  documentId: string;
+  documentName: string;
+  category: string;
+  classification: string;
+  owner: string;
+  allowedRoles: string[];
+  versions: DocumentVersion[];
+}
+
+export interface DocumentVersion {
+  versionId: string;
+  version: string;
+  effectiveDate: string;
+  expiryDate: string | null;
+  status: string;
+  processingStatus: string;
+  chunkCount: number;
+  contentType: string;
+  createdAt: string;
+}
+
 export interface ChatResponse {
   conversationId: string;
   messageId: string;
@@ -68,6 +90,12 @@ export class ChatService {
 
   listConversations() {
     return this.http.get<ConversationSummary[]>(`${this.apiUrl}/conversations`, {
+      headers: this.sessionHeaders()
+    });
+  }
+
+  listSources() {
+    return this.http.get<KnowledgeDocument[]>(`${this.apiUrl}/documents`, {
       headers: this.sessionHeaders()
     });
   }

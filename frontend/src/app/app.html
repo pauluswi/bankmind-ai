@@ -41,7 +41,10 @@
           <p class="eyebrow">EMPLOYEE PORTAL</p>
           <h1>Banking knowledge assistant</h1>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div class="topbar-actions">
+          <button type="button" class="dashboard-toggle" (click)="toggleSourceExplorer()">
+            {{ sourcesOpen() ? 'Close sources' : 'Knowledge sources' }}
+          </button>
           @if (auth.user()?.role === 'ADMIN') {
             <button type="button" class="dashboard-toggle" (click)="adminDashboard() ? closeAdminDashboard() : openAdminDashboard()">
               {{ adminDashboard() ? 'Close dashboard' : 'Admin dashboard' }}
@@ -101,6 +104,69 @@
               </div>
             }
           </div>
+        } @else if (sourcesOpen()) {
+          <div class="source-explorer" aria-label="Authorized knowledge sources">
+            <div class="source-explorer-heading">
+              <div>
+                <p class="eyebrow">KNOWLEDGE SOURCES</p>
+                <h2>Documents available to {{ roleName(user.role) }}</h2>
+                <p class="welcome-copy">
+                  This list is filtered by your role. Only active versions are considered for chat answers.
+                </p>
+              </div>
+              <button type="button" class="dashboard-toggle" (click)="loadSources()">Refresh</button>
+            </div>
+            @if (sourceError()) {
+              <div class="error-banner" role="alert">{{ sourceError() }}</div>
+            }
+            @if (sourceBusy()) {
+              <p class="source-explorer-empty">Loading authorized sources…</p>
+            } @else {
+              <div class="source-explorer-grid">
+                <div class="source-list" aria-label="Available documents">
+                  @for (source of sources(); track source.documentId) {
+                    <button
+                      type="button"
+                      class="source-list-item"
+                      [class.selected]="selectedSource()?.documentId === source.documentId"
+                      (click)="selectSource(source)"
+                    >
+                      <strong>{{ source.documentName }}</strong>
+                      <span>{{ source.category }} · {{ source.classification }}</span>
+                      <small>{{ source.documentId }}</small>
+                    </button>
+                  } @empty {
+                    <p class="source-explorer-empty">No documents are available for this role.</p>
+                  }
+                </div>
+                @if (selectedSource(); as source) {
+                  <article class="source-detail">
+                    <p class="eyebrow">DOCUMENT DETAILS</p>
+                    <h3>{{ source.documentName }}</h3>
+                    <dl>
+                      <div><dt>Category</dt><dd>{{ source.category }}</dd></div>
+                      <div><dt>Classification</dt><dd>{{ source.classification }}</dd></div>
+                      <div><dt>Owner</dt><dd>{{ source.owner }}</dd></div>
+                      <div><dt>Document ID</dt><dd>{{ source.documentId }}</dd></div>
+                      <div><dt>Authorized roles</dt><dd>{{ source.allowedRoles.join(', ') }}</dd></div>
+                    </dl>
+                    <h4>Versions</h4>
+                    @for (version of source.versions; track version.versionId) {
+                      <div class="version-row">
+                        <div>
+                          <strong>Version {{ version.version }}</strong>
+                          <span>Effective {{ version.effectiveDate }}</span>
+                        </div>
+                        <span class="version-status" [class.active]="version.status === 'ACTIVE'">
+                          {{ version.status }}
+                        </span>
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            }
+          </div>
         } @else if (messages().length === 0) {
           <div class="welcome">
             <span class="welcome-mark">✦</span>
@@ -115,6 +181,33 @@
                 <button type="button" (click)="sendQuestion(suggestion)">
                   <span>{{ suggestion }}</span><span aria-hidden="true">↗</span>
                 </button>
+              }
+            </div>
+            <div class="guided-demo">
+              <div class="guided-demo-heading">
+                <div>
+                  <p class="eyebrow">GUIDED DEMO</p>
+                  <h3>Explore key scenarios</h3>
+                </div>
+                @if (guidedScenarioBusy()) {
+                  <span class="response-meta">Starting scenario…</span>
+                }
+              </div>
+              <div class="guided-scenarios">
+                @for (scenario of guidedScenarios; track scenario.title) {
+                  <button
+                    type="button"
+                    [disabled]="guidedScenarioBusy()"
+                    (click)="startScenario(scenario)"
+                  >
+                    <strong>{{ scenario.title }}</strong>
+                    <span>{{ scenario.description }}</span>
+                    <small>{{ roleName(scenario.role) }}</small>
+                  </button>
+                }
+              </div>
+              @if (guidedScenarioError()) {
+                <p class="feedback-error" role="alert">{{ guidedScenarioError() }}</p>
               }
             </div>
           </div>
@@ -141,7 +234,12 @@
                         <article class="source-card">
                           <div class="source-heading">
                             <strong>{{ citation.documentName }}</strong>
-                            <span>v{{ citation.documentVersion }}</span>
+                            <button
+                              type="button"
+                              class="source-open"
+                              (click)="openCitedSource(citation.documentId)"
+                              aria-label="Explore cited document"
+                            >v{{ citation.documentVersion }} · Explore</button>
                           </div>
                           <p>{{ citation.sectionTitle }}@if (citation.pageNumber) { · Page {{ citation.pageNumber }} }</p>
                           <blockquote>{{ citation.excerpt }}</blockquote>

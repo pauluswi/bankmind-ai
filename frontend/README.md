@@ -45,6 +45,19 @@ suggested questions, and a banking knowledge chat composer.
 **Story:** The employee can begin from a predefined policy question or ask a free-form question.
 The interface establishes that answers use document permissions and inspectable source citations.
 
+The guided scenario cards below the suggested prompts can also switch to the required demo role
+and launch a focused example: an authorized answer, a role-restricted question, an unsupported
+question, or the administrator-only untrusted-text fixture.
+
+### 2a. Explore authorized knowledge sources
+
+Select **Knowledge sources** in the top bar to see documents the current role may access. Select
+a document to inspect its category, classification, owner, allowed roles, and version status.
+Opening **Explore** from a citation takes the user directly to that document in the same explorer.
+
+The source list comes from the authenticated document API, so the interface does not reveal
+documents outside the signed-in role's permissions.
+
 ### 3. Receive an authorized answer
 
 Ask:
